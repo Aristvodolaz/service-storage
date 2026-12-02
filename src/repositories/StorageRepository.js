@@ -2719,7 +2719,7 @@ class StorageRepository {
       }
       if (data.expiration_date !== undefined) {
         updateFields.push('Expiration_Date = @expirationDate');
-        request.input('expirationDate', data.expiration_date);
+        request.input('expirationDate', sql.VarChar(10), data.expiration_date);
       }
       if (data.condition_state !== undefined) {
         updateFields.push('Condition_State = @conditionState');

@@ -1,6 +1,7 @@
 const StorageRepository = require('../repositories/StorageRepository');
 const { connectToDatabase } = require('../config/database');
 const logger = require('../utils/logger');
+const { normalizeExpirationDate } = require('../utils/expirationDate');
 
 class StorageService {
   constructor() {
@@ -1767,7 +1768,11 @@ class StorageService {
         updateData.place_qnt = quantity;
       }
       if (expirationDate !== undefined) {
-        updateData.expiration_date = expirationDate;
+        const normalizedExp = normalizeExpirationDate(expirationDate);
+        if (!normalizedExp) {
+          return { success: false, errorCode: 400, msg: 'Некорректный формат срока годности' };
+        }
+        updateData.expiration_date = normalizedExp;
       }
       if (conditionState !== undefined) {
         updateData.condition_state = conditionState;
@@ -1797,7 +1802,7 @@ class StorageService {
         fromLocationId: existingRecord.WR_SHK,
         toLocationId: existingRecord.WR_SHK,
         quantity: quantity !== undefined ? quantity : existingRecord.Place_QNT,
-        expirationDate: expirationDate !== undefined ? expirationDate : existingRecord.Expiration_Date,
+        expirationDate: updateData.expiration_date ?? existingRecord.Expiration_Date,
         conditionState: conditionState !== undefined ? conditionState : existingRecord.Condition_State,
         executor
       });

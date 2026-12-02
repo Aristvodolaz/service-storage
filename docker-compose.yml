@@ -13,8 +13,10 @@ services:
       - DB_USER=your_db_user
       - DB_PASSWORD=your_db_password
       - DB_NAME=your_db_name
+      - APP_UPDATE_TOKEN=${APP_UPDATE_TOKEN:-}
     volumes:
       - ./logs:/usr/src/app/logs
+      - ./releases:/usr/src/app/releases
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"

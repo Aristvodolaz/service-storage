@@ -30,3 +30,7 @@ Thumbs.db
 dist/
 build/
 coverage/
+
+# Опубликованный APK мобильного приложения
+releases/*.apk
+releases/*.tmp

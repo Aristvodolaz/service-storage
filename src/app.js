@@ -12,7 +12,7 @@ const app = express();
 // CORS middleware
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Idempotency-Key');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Idempotency-Key, X-Update-Token');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
 
   if (req.method === 'OPTIONS') {
@@ -24,6 +24,9 @@ app.use((req, res, next) => {
 
 // ТехВП: проксирование до парсеров тела, чтобы потоки запросов не были съедены
 app.use('/techvp', require('./routes/techvp'));
+
+// Обновление ТСД: APK не должен попадать в лог операций и в json-парсер
+app.use('/api/app', require('./routes/appUpdate'));
 
 // Middleware
 app.use(bodyParser.json());

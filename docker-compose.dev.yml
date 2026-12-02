@@ -26,6 +26,7 @@ services:
       - DB_ENABLE_ARITH_ABORT=${DB_ENABLE_ARITH_ABORT}
       - DB_TRUST_SERVER_CERTIFICATE=${DB_TRUST_SERVER_CERTIFICATE}
       - LOG_LEVEL=debug
+      - APP_UPDATE_TOKEN=${APP_UPDATE_TOKEN:-}
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules

@@ -27,8 +27,8 @@ RUN npm ci --only=production
 # Копируем исходный код приложения
 COPY . .
 
-# Создаем директорию для логов
-RUN mkdir -p logs
+# Создаем директории для логов и APK мобильного приложения
+RUN mkdir -p logs releases
 
 # Устанавливаем переменные окружения по умолчанию
 ENV NODE_ENV=production \

@@ -1,5 +1,6 @@
 const storageService = require('../services/StorageService');
 const logger = require('../utils/logger');
+const { normalizeExpirationDate } = require('../utils/expirationDate');
 
 class StorageController {
   /**
@@ -208,27 +209,11 @@ class StorageController {
       }
 
       // Проверка корректности дат
+      // Срок годности всегда строкой yyyy-MM-dd: Date уходит в БД как datetime и портит текстовый столбец
       let parsedDate = null;
       if (expirationDate) {
-        // Пробуем разные форматы даты
-        if (!isNaN(Date.parse(expirationDate))) {
-          // Стандартный формат ISO
-          parsedDate = new Date(expirationDate);
-        } else {
-          // Пробуем формат DD.MM.YYYY
-          const parts = expirationDate.split('.');
-          if (parts.length === 3) {
-            const day = parseInt(parts[0], 10);
-            const month = parseInt(parts[1], 10) - 1; // месяцы в JS начинаются с 0
-            const year = parseInt(parts[2], 10);
-
-            if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
-              parsedDate = new Date(year, month, day);
-            }
-          }
-        }
-
-        if (!parsedDate || isNaN(parsedDate.getTime())) {
+        parsedDate = normalizeExpirationDate(expirationDate);
+        if (!parsedDate) {
           logger.warn('Некорректный формат срока годности:', expirationDate);
           return res.status(400).json({
             success: false,
@@ -237,8 +222,7 @@ class StorageController {
           });
         }
 
-        // Преобразуем дату в формат ISO для дальнейшей обработки
-        req.body.expirationDate = parsedDate.toISOString().split('T')[0];
+        req.body.expirationDate = parsedDate;
       }
 
       // Вызываем сервис для размещения товара в буфер
