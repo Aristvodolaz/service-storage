@@ -3,6 +3,10 @@ const StorageItem = require('../models/StorageItem');
 const logger = require('../utils/logger');
 const sql = require('mssql');
 const { sqlDateTimeToMskIso, isoToMskSqlDate } = require('../utils/mskTime');
+const { toDbExpirationDate, fromDbExpirationDate } = require('../utils/expirationDate');
+
+// В БД Expiration_Date хранится как dd.MM.yyyy (nvarchar); наружу отдаём yyyy-MM-dd.
+const toApiExpiration = (value) => fromDbExpirationDate(value) ?? value;
 
 class StorageRepository {
   constructor(pool) {
@@ -174,7 +178,7 @@ class StorageRepository {
         query += ` AND SHK = @shk`;
       }
 
-      query += ` ORDER BY Expiration_Date DESC`;
+      query += ` ORDER BY SUBSTRING(Expiration_Date, 7, 4) + SUBSTRING(Expiration_Date, 4, 2) + SUBSTRING(Expiration_Date, 1, 2) DESC`;
 
       const request = this.pool.request();
       if (productId) request.input('productId', productId);
@@ -214,7 +218,7 @@ class StorageRepository {
         .input('prunitId', data.prunitId)
         .input('wrShk', data.wrShk)
         .input('idScklad', data.idScklad)
-        .input('expirationDate', data.expirationDate)
+        .input('expirationDate', toDbExpirationDate(data.expirationDate))
         .input('startExpirationDate', data.startExpirationDate)
         .input('endExpirationDate', data.endExpirationDate)
         .input('executor', data.executor)
@@ -274,7 +278,7 @@ class StorageRepository {
       }
 
       if (data.expirationDate) {
-        request.input('expirationDate', data.expirationDate);
+        request.input('expirationDate', toDbExpirationDate(data.expirationDate));
       }
 
       const result = await request.query(query);
@@ -473,14 +477,14 @@ class StorageRepository {
         FROM [SPOe_rc].[dbo].[x_Storage_Full_Info]
         WHERE article = @productId
           AND WR_SHK IS NOT NULL
-        ORDER BY Expiration_Date DESC
+        ORDER BY SUBSTRING(Expiration_Date, 7, 4) + SUBSTRING(Expiration_Date, 4, 2) + SUBSTRING(Expiration_Date, 1, 2) DESC
       `;
 
       const result = await this.pool.request()
         .input('productId', productId)
         .query(query);
 
-      return result.recordset;
+      return result.recordset.map(r => ({ ...r, expirationDate: toApiExpiration(r.expirationDate) }));
     } catch (error) {
       logger.error('Ошибка при получении остатков в буфере:', error);
       throw error;
@@ -516,7 +520,7 @@ class StorageRepository {
       const result = await this.pool.request().query(query);
       logger.info(`Получено записей: ${result.recordset.length}`);
 
-      return result.recordset;
+      return result.recordset.map(r => ({ ...r, expirationDate: toApiExpiration(r.expirationDate) }));
     } catch (error) {
       logger.error('Error in getBufferReport:', error);
       throw error;
@@ -648,7 +652,7 @@ class StorageRepository {
       const item = result.recordset[0];
 
       // Преобразуем формат даты истечения срока годности к формату Start_Expiration_Date
-      let expirationDate = item.Expiration_Date;
+      let expirationDate = toApiExpiration(item.Expiration_Date);
       let startExpirationDate = item.Start_Expiration_Date;
       
       // Если есть Start_Expiration_Date, используем его в качестве основной даты истечения срока
@@ -840,7 +844,7 @@ class StorageRepository {
       const result = await request.query(query);
       logger.info(`Получено записей: ${result.recordset.length}`);
 
-      return result.recordset;
+      return result.recordset.map(r => ({ ...r, expiration_date: toApiExpiration(r.expiration_date) }));
     } catch (error) {
       logger.error('Error in getLocationItems:', error);
       throw error;
@@ -882,7 +886,7 @@ class StorageRepository {
         .query(query);
       logger.info(`Получено записей: ${result.recordset.length}`);
 
-      return result.recordset;
+      return result.recordset.map(r => ({ ...r, expiration_date: toApiExpiration(r.expiration_date) }));
     } catch (error) {
       logger.error('Error in getArticleLocations:', error);
       throw error;
@@ -1316,7 +1320,7 @@ class StorageRepository {
           .input('quantity', data.quantity)
           .input('executor', data.executor)
           .input('conditionState', data.conditionState)
-          .input('expirationDate', data.expirationDate)
+          .input('expirationDate', toDbExpirationDate(data.expirationDate))
           .input('reason', data.reason)
           .input('nameWrShk', locationName)
           .query(updateQuery);
@@ -1362,7 +1366,7 @@ class StorageRepository {
         .input('prunitId', data.prunitId)
         .input('wrShk', data.wrShk)
         .input('idScklad', data.sklad_id || null)
-        .input('expirationDate', data.expirationDate)
+        .input('expirationDate', toDbExpirationDate(data.expirationDate))
         .input('startExpirationDate', data.expirationDate)
         .input('endExpirationDate', data.expirationDate)
         .input('executor', data.executor)
@@ -1471,7 +1475,7 @@ class StorageRepository {
           prunitName: item.prunit_name,
           quantity: parseFloat(item.place_qnt) || 0,
           conditionState: item.condition_state,
-          expirationDate: item.expiration_date
+          expirationDate: toApiExpiration(item.expiration_date)
         });
       });
 
@@ -1556,7 +1560,7 @@ class StorageRepository {
           prunitName: item.prunit_name,
           quantity: parseFloat(item.place_qnt) || 0,
           conditionState: item.condition_state,
-          expirationDate: item.expiration_date
+          expirationDate: toApiExpiration(item.expiration_date)
         });
       });
 
@@ -2265,7 +2269,7 @@ class StorageRepository {
             .input('wrShk', actualTargetWrShk)
             .input('idScklad', id_sklad || sourceItem.id_scklad)
             .input('conditionState', conditionState || sourceItem.Condition_State)
-            .input('expirationDate', expirationDate || sourceItem.Expiration_Date)
+            .input('expirationDate', toDbExpirationDate(expirationDate || sourceItem.Expiration_Date))
             .input('executor', executor)
             .input('nameWrShk', locationName)
             .query(insertTargetQuery);
@@ -2333,7 +2337,7 @@ class StorageRepository {
             executor: executor
           },
           conditionState: targetItem.Condition_State,
-          expirationDate: targetItem.Expiration_Date,
+          expirationDate: toApiExpiration(targetItem.Expiration_Date),
           isFullMove: isFullMove
         };
       } catch (error) {
@@ -2411,7 +2415,7 @@ class StorageRepository {
         wrShk: item.WR_SHK ?? '',
         idScklad: item.id_scklad,
         conditionState: item.Condition_State ?? '',
-        expirationDate: item.Expiration_Date,
+        expirationDate: toApiExpiration(item.Expiration_Date),
         createDate: sqlDateTimeToMskIso(item.Create_Date),
         updateDate: sqlDateTimeToMskIso(item.Update_Date),
         executor: item.Executor ?? '',
@@ -2560,7 +2564,8 @@ class StorageRepository {
         .input('shk', shk || '')
         .input('wrShk', wrShk)
         .input('idScklad', skladId || null)
-        .input('expirationDate', expirationDate || null)
+        .input('expirationDate', toDbExpirationDate(expirationDate))
+        .input('isoExpirationDate', expirationDate || null)
         .input('executor', executor)
         .input('nameWrShk', locationName)
         .query(`
@@ -2571,8 +2576,8 @@ class StorageRepository {
            Create_Date, Update_Date, name_wr_shk)
           VALUES
           (@id, @name, @article, @shk, 0, N'ЕХ', 11,
-           @wrShk, @idScklad, @expirationDate, @expirationDate,
-           @expirationDate, @executor, 1, N'кондиция', N'Занято ЕХ паллетом',
+           @wrShk, @idScklad, @expirationDate, @isoExpirationDate,
+           @isoExpirationDate, @executor, 1, N'кондиция', N'Занято ЕХ паллетом',
            DATEADD(HOUR, 3, GETUTCDATE()), DATEADD(HOUR, 3, GETUTCDATE()), @nameWrShk)
         `);
       return true;
@@ -2662,7 +2667,7 @@ class StorageRepository {
           wrShk: item.WR_SHK,
           idScklad: item.id_scklad,
           conditionState: item.Condition_State,
-          expirationDate: item.Expiration_Date,
+          expirationDate: toApiExpiration(item.Expiration_Date),
           createDate: sqlDateTimeToMskIso(item.Create_Date),
           updateDate: sqlDateTimeToMskIso(item.Update_Date),
           executor: item.Executor,
@@ -2719,7 +2724,7 @@ class StorageRepository {
       }
       if (data.expiration_date !== undefined) {
         updateFields.push('Expiration_Date = @expirationDate');
-        request.input('expirationDate', sql.VarChar(10), data.expiration_date);
+        request.input('expirationDate', sql.VarChar(10), toDbExpirationDate(data.expiration_date));
       }
       if (data.condition_state !== undefined) {
         updateFields.push('Condition_State = @conditionState');

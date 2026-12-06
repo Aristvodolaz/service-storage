@@ -1,7 +1,7 @@
 const StorageRepository = require('../repositories/StorageRepository');
 const { connectToDatabase } = require('../config/database');
 const logger = require('../utils/logger');
-const { normalizeExpirationDate } = require('../utils/expirationDate');
+const { normalizeExpirationDate, fromDbExpirationDate } = require('../utils/expirationDate');
 
 class StorageService {
   constructor() {
@@ -177,7 +177,7 @@ class StorageService {
             wrShk: record.WR_SHK,
             quantity: record.Place_QNT,
             conditionState: record.Condition_State,
-            expirationDate: record.Expiration_Date,
+            expirationDate: fromDbExpirationDate(record.Expiration_Date) ?? record.Expiration_Date,
             createdAt: sqlDateTimeToMskIso(record.Create_Date),
             updatedAt: sqlDateTimeToMskIso(record.Update_Date),
             idScklad: record.id_scklad
@@ -1802,7 +1802,7 @@ class StorageService {
         fromLocationId: existingRecord.WR_SHK,
         toLocationId: existingRecord.WR_SHK,
         quantity: quantity !== undefined ? quantity : existingRecord.Place_QNT,
-        expirationDate: updateData.expiration_date ?? existingRecord.Expiration_Date,
+        expirationDate: updateData.expiration_date ?? fromDbExpirationDate(existingRecord.Expiration_Date),
         conditionState: conditionState !== undefined ? conditionState : existingRecord.Condition_State,
         executor
       });

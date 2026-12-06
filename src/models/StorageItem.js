@@ -1,3 +1,5 @@
+const { fromDbExpirationDate } = require('../utils/expirationDate');
+
 /**
  * Модель для работы с таблицей x_Storage_Full_Info
  */
@@ -12,7 +14,7 @@ class StorageItem {
     this.prunitId = data.Prunit_Id;
     this.wrShk = data.WR_SHK;
     this.idScklad = data.id_scklad;
-    this.expirationDate = data.Expiration_Date;
+    this.expirationDate = fromDbExpirationDate(data.Expiration_Date) ?? data.Expiration_Date;
     this.startExpirationDate = data.Start_Expiration_Date;
     this.endExpirationDate = data.End_Expiration_Date;
     this.executor = data.Executor;

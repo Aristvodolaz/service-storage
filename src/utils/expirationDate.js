@@ -42,4 +42,18 @@ function normalizeExpirationDate(value) {
   return toIsoDate(parsed.getFullYear(), parsed.getMonth() + 1, parsed.getDate());
 }
 
-module.exports = { normalizeExpirationDate };
+/**
+ * Значение для записи в Expiration_Date (nvarchar): dd.MM.yyyy, например 01.01.2999.
+ * Вход любой, который понимает normalizeExpirationDate. Возвращает null, если дату не разобрать.
+ */
+function toDbExpirationDate(value) {
+  const iso = normalizeExpirationDate(value);
+  if (!iso) return null;
+  const [year, month, day] = iso.split('-');
+  return `${day}.${month}.${year}`;
+}
+
+/** Значение из БД (dd.MM.yyyy) или любой другой формат → yyyy-MM-dd для API и мобильного приложения. */
+const fromDbExpirationDate = normalizeExpirationDate;
+
+module.exports = { normalizeExpirationDate, toDbExpirationDate, fromDbExpirationDate };
